@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch sử Trò chuyện - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="full-sidebar">
+        <a th:href="@{/admin/dashboard}" class="sidebar-brand">
+            <span class="bg-primary rounded-3 d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="bi bi-shield-check"></i>
+            </span>
+            <span>Admin Panel</span>
+        </a>
+        <a th:href="@{/admin/dashboard}" class="sidebar-link"><i class="bi bi-speedometer2"></i> Tổng quan</a>
+        <a th:href="@{/admin/users}" class="sidebar-link"><i class="bi bi-people-fill"></i> Quản lý tài khoản</a>
+        <a th:href="@{/admin/history}" class="sidebar-link active"><i class="bi bi-clock-history"></i> Lịch sử trò chuyện</a>
+        <a th:href="@{/staff/chat}" class="sidebar-link"><i class="bi bi-chat-left-text-fill"></i> Mở khung chat CSKH</a>
+
+        <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-light btn-sm w-100"><i class="bi bi-box-arrow-right me-1"></i>Đăng xuất</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="topbar">
+            <div>
+                <h5 class="fw-bold mb-0">Lịch sử Trò chuyện Hệ thống</h5>
+                <small class="text-muted">Toàn bộ tin nhắn được lưu trữ bền vững trong cơ sở dữ liệu</small>
+            </div>
+            <button type="button" class="icon-btn-soft" data-theme-toggle title="Chuyển chế độ Sáng/Tối">
+                <i class="bi bi-moon-stars-fill"></i>
+            </button>
+        </header>
+
+        <main class="p-4">
+            <div class="row g-4">
+                <!-- Left list -->
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm" style="border-radius: 14px;">
+                        <div class="card-header bg-white py-3 fw-bold">
+                            Danh sách cuộc hội thoại (<span th:text="${#lists.size(conversations)}">0</span>)
+                        </div>
+                        <div class="list-group list-group-flush" style="max-height: 70vh; overflow-y: auto;">
+                            <a th:each="c : ${conversations}"
+                               th:href="@{/admin/history(conversationId=${c.id})}"
+                               class="list-group-item list-group-item-action py-3"
+                               th:classappend="${selectedConversation != null and selectedConversation.id == c.id} ? 'active' : ''">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong th:text="${c.customerFullName}"></strong>
+                                    <small th:text="${c.lastMessageTime}"></small>
+                                </div>
+                                <div class="small fw-medium" th:text="${c.subject}"></div>
+                                <div class="small opacity-75 text-truncate" th:text="${c.lastMessage}"></div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right detail -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm" style="border-radius: 14px;">
+                        <div class="card-header bg-white py-3" th:if="${selectedConversation != null}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="fw-bold mb-0" th:text="${selectedConversation.subject}"></h6>
+                                    <small class="text-muted">
+                                        Khách hàng: <strong th:text="${selectedConversation.customerFullName}"></strong> •
+                                        Nhân viên: <strong th:text="${selectedConversation.staffFullName != null ? selectedConversation.staffFullName : 'Chưa gán'}"></strong>
+                                    </small>
+                                </div>
+                                <span class="badge bg-primary" th:text="${#lists.size(messages)} + ' tin nhắn'"></span>
+                            </div>
+                        </div>
+                        <div class="card-body bg-light" style="min-height: 60vh; max-height: 70vh; overflow-y: auto;">
+                            <div th:if="${selectedConversation == null}" class="text-center text-muted py-5">
+                                Chọn một cuộc hội thoại ở cột bên trái để xem lịch sử tin nhắn.
+                            </div>
+                            <div th:if="${selectedConversation != null}" class="d-flex flex-column gap-3">
+                                <div th:each="m : ${messages}"
+                                     class="p-3 rounded-3 shadow-sm bg-white border"
+                                     th:classappend="${m.senderRole == 'CUSTOMER'} ? 'border-start border-4 border-primary' : 'border-start border-4 border-success'">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <div>
+                                            <strong th:text="${m.senderFullName}"></strong>
+                                            <span class="badge ms-1"
+                                                  th:classappend="${m.senderRole == 'CUSTOMER'} ? 'bg-primary-subtle text-primary' : 'bg-success-subtle text-success'"
+                                                  th:text="${m.senderRole}"></span>
+                                        </div>
+                                        <small class="text-muted" th:text="${m.fullTimeFormatted}"></small>
+                                    </div>
+                                    <div th:text="${m.content}"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/theme.js}"></script>
+</body>
+</html>

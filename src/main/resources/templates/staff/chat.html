@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hỗ trợ Trực tuyến - Nhân viên CSKH</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+    <!-- Dark Navy Left Icon Sidebar -->
+    <aside class="icon-sidebar">
+        <a th:href="@{/staff/chat}" class="brand-badge" title="SupportChat Staff">
+            <i class="bi bi-headset"></i>
+        </a>
+        <a th:href="@{/staff/conversations}" class="nav-icon" title="Quản lý hội thoại">
+            <i class="bi bi-list-ul"></i>
+        </a>
+        <a th:href="@{/staff/chat}" class="nav-icon active" title="Chat trực tuyến">
+            <i class="bi bi-chat-left-text-fill"></i>
+        </a>
+        <a th:if="${currentUser.role.name() == 'ADMIN'}" th:href="@{/admin/dashboard}" class="nav-icon" title="Dashboard Admin">
+            <i class="bi bi-speedometer2"></i>
+        </a>
+        <div class="sidebar-footer">
+            <button type="button" class="nav-icon border-0 bg-transparent" data-theme-toggle title="Chuyển chế độ Sáng/Tối">
+                <i class="bi bi-moon-stars-fill"></i>
+            </button>
+            <div class="avatar-circle avatar-sm" th:style="'background-color:' + ${currentUser.avatarColor}" th:title="${currentUser.fullName}" th:text="${currentUser.initials}">NV</div>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="nav-icon border-0 bg-transparent" title="Đăng xuất">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- 3-Column Chat Workspace -->
+    <div class="chat-workspace">
+        <!-- Column 1: Conversation Inbox -->
+        <section class="conversation-panel">
+            <div class="conversation-panel-header">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-0">Hộp thư khách hàng</h6>
+                        <small class="text-muted" style="font-size: 0.74rem;" th:text="'CSKH: ' + ${currentUser.fullName}">CSKH</small>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">Live</span>
+                </div>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 rounded-start-3"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="conversationSearch" class="form-control bg-light border-start-0 rounded-end-3" placeholder="Tìm khách hàng, chủ đề...">
+                </div>
+                <div class="conversation-tabs">
+                    <button type="button" class="conversation-tab active" data-filter="ALL">Tất cả</button>
+                    <button type="button" class="conversation-tab" data-filter="OPEN">Đang mở</button>
+                    <button type="button" class="conversation-tab" data-filter="RESOLVED">Đã xong</button>
+                </div>
+            </div>
+            <div id="conversationList" class="conversation-list">
+                <!-- Rendered by chat-client.js -->
+            </div>
+        </section>
+
+        <!-- Column 2: Active Chat Canvas -->
+        <section class="chat-main">
+            <div class="chat-header">
+                <div class="d-flex align-items-center gap-3">
+                    <div id="chatHeaderAvatar" class="avatar-circle" style="background-color: #2563EB;">
+                        KH
+                        <span id="chatHeaderOnlineDot" class="online-dot"></span>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 id="chatHeaderName" class="fw-bold mb-0">Chọn một cuộc hội thoại</h6>
+                            <span id="chatHeaderStatusBadge" class="badge bg-secondary rounded-pill">---</span>
+                        </div>
+                        <small id="chatHeaderSubtitle" class="text-muted">Chọn khách hàng bên trái để bắt đầu hỗ trợ</small>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button id="soundToggleBtn" type="button" class="icon-btn-soft" title="Tắt âm thanh thông báo">
+                        <i class="bi bi-volume-up-fill"></i>
+                    </button>
+                    <button id="statusActionBtn" type="button" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                        <i class="bi bi-check2-circle me-1"></i>Đánh dấu đã xong
+                    </button>
+                    <span id="wsStatusPill" class="ws-status-pill">
+                        <span class="ws-status-dot"></span>
+                        <span id="wsStatusText">Đang kết nối...</span>
+                    </span>
+                    <button id="reconnectBtn" type="button" class="btn btn-sm btn-outline-danger rounded-pill d-none">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Kết nối lại
+                    </button>
+                </div>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+                <div class="text-center text-muted my-auto py-5">
+                    <i class="bi bi-chat-dots fs-1 d-block mb-2 text-primary opacity-50"></i>
+                    Chọn một khách hàng ở danh sách bên trái để xem lịch sử và phản hồi theo thời gian thực.
+                </div>
+            </div>
+
+            <div id="typingIndicatorBar" class="typing-indicator-bar d-none">
+                <span class="typing-dots"><span></span><span></span><span></span></span>
+                <span id="typingIndicatorText">Khách hàng đang nhập...</span>
+            </div>
+
+            <div class="chat-input-area">
+                <!-- Quick Reply Chips for Staff -->
+                <div class="quick-replies-bar">
+                    <button type="button" class="quick-reply-chip" data-reply="Xin chào anh/chị! Em là nhân viên hỗ trợ, em có thể giúp gì cho anh/chị hôm nay ạ?">
+                        <i class="bi bi-chat-heart me-1"></i>Lời chào chuẩn
+                    </button>
+                    <button type="button" class="quick-reply-chip" data-reply="Anh/chị vui lòng cung cấp mã đơn hàng hoặc số điện thoại để em kiểm tra ngay nhé!">
+                        <i class="bi bi-receipt me-1"></i>Hỏi mã đơn hàng
+                    </button>
+                    <button type="button" class="quick-reply-chip" data-reply="Em đã tiếp nhận thông tin và đang xử lý, anh/chị vui lòng đợi trong giây lát ạ.">
+                        <i class="bi bi-hourglass-split me-1"></i>Đang kiểm tra
+                    </button>
+                    <button type="button" class="quick-reply-chip" data-reply="Cảm ơn anh/chị đã liên hệ! Nếu cần hỗ trợ thêm, anh/chị cứ nhắn lại bất kỳ lúc nào nhé.">
+                        <i class="bi bi-check2-all me-1"></i>Kết thúc hỗ trợ
+                    </button>
+                </div>
+
+                <div class="composer-wrapper">
+                    <div id="emojiPopover" class="emoji-popover d-none">
+                        <button type="button" class="emoji-btn">👋</button>
+                        <button type="button" class="emoji-btn">😊</button>
+                        <button type="button" class="emoji-btn">🙏</button>
+                        <button type="button" class="emoji-btn">👍</button>
+                        <button type="button" class="emoji-btn">❤️</button>
+                        <button type="button" class="emoji-btn">🎉</button>
+                        <button type="button" class="emoji-btn">✅</button>
+                        <button type="button" class="emoji-btn">📦</button>
+                        <button type="button" class="emoji-btn">💳</button>
+                        <button type="button" class="emoji-btn">🚚</button>
+                        <button type="button" class="emoji-btn">✨</button>
+                        <button type="button" class="emoji-btn">📞</button>
+                    </div>
+                    <form id="chatForm" class="chat-input-form">
+                        <button id="emojiToggleBtn" type="button" class="icon-btn-soft border-0 bg-transparent" title="Chèn biểu tượng cảm xúc">
+                            <i class="bi bi-emoji-smile fs-5"></i>
+                        </button>
+                        <input type="text" id="messageInput" placeholder="Nhập phản hồi cho khách hàng..." autocomplete="off" maxlength="4000" required>
+                        <button id="sendBtn" type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+                            <i class="bi bi-send-fill me-1"></i>Gửi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Column 3: Customer Info Panel (Desktop XL) -->
+        <aside class="chat-info-panel">
+            <div class="text-center pb-3 border-bottom">
+                <div id="infoCustomerAvatar" class="avatar-circle avatar-lg mx-auto mb-3" style="background-color: #2563EB;">KH</div>
+                <h6 id="infoCustomerName" class="fw-bold mb-1">Chưa chọn khách hàng</h6>
+                <div id="infoCustomerEmail" class="text-muted small mb-2">---</div>
+                <div id="infoCustomerOnline">
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill">Ngoại tuyến</span>
+                </div>
+            </div>
+
+            <div class="info-card-box">
+                <div class="text-muted fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.06em;">THÔNG TIN HỘI THOẠI</div>
+                <div class="mb-2">
+                    <div class="text-muted" style="font-size: 0.74rem;">Chủ đề hỗ trợ</div>
+                    <div id="infoConvSubject" class="fw-semibold small text-dark">---</div>
+                </div>
+                <div class="mb-2">
+                    <div class="text-muted" style="font-size: 0.74rem;">Nhân viên phụ trách</div>
+                    <div id="infoAssignedStaff" class="fw-semibold small text-primary">---</div>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size: 0.74rem;">Tổng số tin nhắn</div>
+                    <div id="infoTotalMessages" class="fw-semibold small text-dark">0 tin nhắn</div>
+                </div>
+            </div>
+
+            <div class="info-card-box mt-auto">
+                <div class="d-flex align-items-center gap-2 text-primary fw-semibold small mb-1">
+                    <i class="bi bi-lightning-charge-fill"></i>WebSocket STOMP Active
+                </div>
+                <p class="text-muted mb-0" style="font-size: 0.76rem;">
+                    Mọi tin nhắn gửi/nhận được đồng bộ tức thì hai chiều và lưu trực tiếp vào cơ sở dữ liệu.
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- Toast Notifications -->
+<div id="toastContainer" class="toast-container-custom"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/webjars/sockjs-client/sockjs.min.js}"></script>
+<script th:src="@{/webjars/stomp-websocket/stomp.min.js}"></script>
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/chat-client.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        new SupportChatClient({
+            currentUsername: /*[[${currentUser.username}]]*/ '',
+            currentRole: /*[[${currentUser.role.name()}]]*/ 'STAFF',
+            activeConversationId: /*[[${activeConversationId}]]*/ null
+        });
+    });
+</script>
+</body>
+</html>
