@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run Customer Support Chat (Spring Boot)",
+            "request": "launch",
+            "mainClass": "com.supportchat.CustomerSupportChatApplication",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "vmArgs": "-Dfile.encoding=UTF-8",
+            "args": "--app.browser.auto-open=true"
+        },
+        {
+            "type": "java",
+            "name": "Debug Customer Support Chat (No Auto-Browser)",
+            "request": "launch",
+            "mainClass": "com.supportchat.CustomerSupportChatApplication",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "vmArgs": "-Dfile.encoding=UTF-8",
+            "args": "--app.browser.auto-open=false"
+        }
+    ]
+}

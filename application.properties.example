@@ -1,0 +1,24 @@
+# ============================================================
+# Cấu hình mẫu cho WebSocket Customer Support Chat System
+# Sao chép nội dung cần tùy chỉnh vào:
+#   src/main/resources/application-local.properties
+# (File application-local.properties đã được thêm vào .gitignore)
+# ============================================================
+
+server.port=8080
+
+# MySQL Database Configuration
+spring.datasource.url=jdbc:mysql://localhost:3306/customer_support_chat?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD_HERE
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false
+
+# Tự động mở trình duyệt khi khởi động thành công
+app.browser.auto-open=true
+app.browser.url=http://localhost:8080
