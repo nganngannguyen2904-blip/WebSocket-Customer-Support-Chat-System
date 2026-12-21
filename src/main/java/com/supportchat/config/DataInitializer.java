@@ -4,6 +4,7 @@ import com.supportchat.model.*;
 import com.supportchat.repository.ConversationParticipantRepository;
 import com.supportchat.repository.ConversationRepository;
 import com.supportchat.repository.MessageRepository;
+import com.supportchat.repository.ProductRepository;
 import com.supportchat.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -27,17 +29,20 @@ public class DataInitializer implements CommandLineRunner {
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
     private final MessageRepository messageRepository;
+    private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                            ConversationRepository conversationRepository,
                            ConversationParticipantRepository participantRepository,
                            MessageRepository messageRepository,
+                           ProductRepository productRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
+        this.productRepository = productRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -69,6 +74,41 @@ public class DataInitializer implements CommandLineRunner {
 
             log.info("Đã khởi tạo dữ liệu mẫu (5 tài khoản, 2 cuộc hội thoại) thành công. Admin={}, Staff={}", admin.getUsername(), staff2.getUsername());
         }
+
+        if (productRepository.count() == 0) {
+            createProduct("Tai nghe Chống Ồn Pro XM5", "Âm thanh", 6490000,
+                    "Chống ồn chủ động ANC, pin 30 giờ, kết nối Bluetooth 5.3 đa thiết bị, bảo hành 12 tháng.",
+                    "bi-headphones", "Bán chạy", "#2563EB", 18);
+            createProduct("Bàn phím Cơ Không Dây K75", "Phụ kiện PC", 1890000,
+                    "Switch êm tay, LED RGB 16.8 triệu màu, hỗ trợ 3 chế độ kết nối Bluetooth / 2.4G / USB-C.",
+                    "bi-keyboard-fill", "Mới về", "#0284C7", 25);
+            createProduct("Chuột Công Thái Học UltraLight", "Phụ kiện PC", 1250000,
+                    "Trọng lượng siêu nhẹ 59g, cảm biến 26.000 DPI, pin sạc dùng liên tục đến 70 giờ.",
+                    "bi-mouse3-fill", "Giảm 15%", "#4F46E5", 32);
+            createProduct("Đồng hồ Thông Minh Fit Watch S4", "Thiết bị đeo", 3290000,
+                    "Màn hình AMOLED sắc nét, đo nhịp tim/SpO2 24/7, kháng nước 5ATM, nghe gọi Bluetooth.",
+                    "bi-smartwatch", "Hot", "#0D9488", 14);
+            createProduct("Sạc Nhanh GaN 100W 4 Cổng", "Sạc & Cáp", 890000,
+                    "Công nghệ GaN nhỏ gọn, sạc đồng thời Laptop + Điện thoại, bảo vệ quá nhiệt thông minh.",
+                    "bi-lightning-charge-fill", "Ưu đãi", "#D97706", 40);
+            createProduct("Balo Laptop Chống Sốc 16 inch", "Phụ kiện", 750000,
+                    "Chất liệu vải trượt nước cao cấp, ngăn chống sốc dày dặn, tích hợp cổng sạc USB ngoài.",
+                    "bi-backpack-fill", "Phổ biến", "#1E3A8A", 22);
+        }
+    }
+
+    private void createProduct(String name, String category, long price, String desc,
+                               String iconClass, String badge, String color, int stock) {
+        Product p = new Product();
+        p.setName(name);
+        p.setCategory(category);
+        p.setPrice(BigDecimal.valueOf(price));
+        p.setDescription(desc);
+        p.setIconClass(iconClass);
+        p.setBadgeText(badge);
+        p.setAccentColor(color);
+        p.setStock(stock);
+        productRepository.save(p);
     }
 
     private User ensureUser(String username, String rawPassword, String fullName, String email, String phone, Role role, String avatarColor) {

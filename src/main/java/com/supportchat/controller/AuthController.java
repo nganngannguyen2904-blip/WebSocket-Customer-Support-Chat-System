@@ -24,19 +24,19 @@ public class AuthController {
 
     @GetMapping("/")
     public String root(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
-        }
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            String role = authority.getAuthority();
-            if ("ROLE_ADMIN".equals(role)) {
-                return "redirect:/admin/dashboard";
+        if (authentication != null && authentication.isAuthenticated()
+                && !"anonymousUser".equals(authentication.getPrincipal())) {
+            for (GrantedAuthority authority : authentication.getAuthorities()) {
+                String role = authority.getAuthority();
+                if ("ROLE_ADMIN".equals(role)) {
+                    return "redirect:/admin/dashboard";
+                }
+                if ("ROLE_STAFF".equals(role)) {
+                    return "redirect:/staff/chat";
+                }
             }
-            if ("ROLE_STAFF".equals(role)) {
-                return "redirect:/staff/chat";
-            }
         }
-        return "redirect:/customer/home";
+        return "redirect:/shop";
     }
 
     @GetMapping("/login")

@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .ignoringRequestMatchers("/ws/**", "/api/**")
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/register", "/error", "/css/**", "/js/**", "/images/**", "/webjars/**").permitAll()
+                .requestMatchers("/", "/shop", "/login", "/register", "/error", "/css/**", "/js/**", "/images/**", "/webjars/**").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/staff/**", "/api/staff/**").hasAnyRole("STAFF", "ADMIN")
                 .requestMatchers("/customer/**", "/api/customer/**").hasAnyRole("CUSTOMER", "ADMIN")

@@ -79,6 +79,21 @@ CREATE TABLE IF NOT EXISTS messages (
     INDEX idx_msg_conv_created (conversation_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ------------------------------------------------------------
+-- 5. Bảng products: Sản phẩm cửa hàng TechGear Store (mô phỏng bán hàng)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS products (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    price DECIMAL(12, 0) NOT NULL,
+    description VARCHAR(500) NULL,
+    icon_class VARCHAR(60) NOT NULL DEFAULT 'bi-laptop',
+    badge_text VARCHAR(40) NULL,
+    accent_color VARCHAR(20) NULL DEFAULT '#2563EB',
+    stock INT NOT NULL DEFAULT 10
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================
 -- DỮ LIỆU MẪU (Mật khẩu mặc định cho tất cả tài khoản: 123456)
 -- BCrypt hash (cost 10) cho "123456":
