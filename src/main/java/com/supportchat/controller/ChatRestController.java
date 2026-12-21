@@ -1,0 +1,88 @@
+package com.supportchat.controller;
+
+import com.supportchat.dto.ChatMessageDTO;
+import com.supportchat.dto.ConversationSummaryDTO;
+import com.supportchat.model.ConversationStatus;
+import com.supportchat.model.User;
+import com.supportchat.service.ChatService;
+import com.supportchat.service.UserService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/chat")
+public class ChatRestController {
+
+    private final UserService userService;
+    private final ChatService chatService;
+    private final SimpMessagingTemplate messagingTemplate;
+
+    public ChatRestController(UserService userService,
+                              ChatService chatService,
+                              SimpMessagingTemplate messagingTemplate) {
+        this.userService = userService;
+        this.chatService = chatService;
+        this.messagingTemplate = messagingTemplate;
+    }
+
+    @GetMapping("/conversations")
+    public List<ConversationSummaryDTO> getConversations(Principal principal) {
+        User currentUser = userService.findByUsername(principal.getName());
+        return chatService.getConversationsForUser(currentUser);
+    }
+
+    @PostMapping("/conversations")
+    public ResponseEntity<ConversationSummaryDTO> createConversation(
+            Principal principal,
+            @RequestBody(required = false) Map<String, String> payload) {
+        User currentUser = userService.findByUsername(principal.getName());
+        String subject = payload != null ? payload.get("subject") : null;
+        ConversationSummaryDTO created = chatService.createConversation(currentUser, subject);
+
+        // Thông báo thời gian thực đến các nhân viên hỗ trợ về hội thoại mới
+        messagingTemplate.convertAndSend("/topic/staff.conversations", created);
+        return ResponseEntity.ok(created);
+    }
+
+    @GetMapping("/conversations/{id}/messages")
+    public List<ChatMessageDTO> getMessages(@PathVariable Long id, Principal principal) {
+        User currentUser = userService.findByUsername(principal.getName());
+        return chatService.getMessages(id, currentUser);
+    }
+
+    @PostMapping("/conversations/{id}/assign")
+    public ResponseEntity<ConversationSummaryDTO> assignStaff(@PathVariable Long id, Principal principal) {
+        User staff = userService.findByUsername(principal.getName());
+        ConversationSummaryDTO updated = chatService.assignStaffToConversation(id, staff);
+        messagingTemplate.convertAndSend("/topic/staff.conversations", updated);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/conversations/{id}/status")
+    public ResponseEntity<ConversationSummaryDTO> updateStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> payload,
+            Principal principal) {
+        User actor = userService.findByUsername(principal.getName());
+        ConversationStatus newStatus = ConversationStatus.valueOf(payload.get("status").toUpperCase());
+        ConversationSummaryDTO updated = chatService.updateConversationStatus(id, newStatus, actor);
+        messagingTemplate.convertAndSend("/topic/staff.conversations", updated);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/conversations/{id}/read")
+    public ResponseEntity<Map<String, Object>> markRead(@PathVariable Long id, Principal principal) {
+        User reader = userService.findByUsername(principal.getName());
+        chatService.markAsRead(id, reader);
+        messagingTemplate.convertAndSend("/topic/conversation." + id + ".read", Map.of(
+                "conversationId", id,
+                "readerUsername", reader.getUsername()
+        ));
+        return ResponseEntity.ok(Map.of("status", "ok"));
+    }
+}
