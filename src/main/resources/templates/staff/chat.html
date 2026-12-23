@@ -82,6 +82,12 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button id="claimConvBtn" type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-none">
+                        <i class="bi bi-person-check-fill me-1"></i>Tiếp nhận
+                    </button>
+                    <button id="wsInspectorToggleBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" title="Mở trình giám sát STOMP / WebSocket trực tiếp">
+                        <i class="bi bi-terminal-fill me-1"></i>WS Inspector
+                    </button>
                     <button id="soundToggleBtn" type="button" class="icon-btn-soft" title="Tắt âm thanh thông báo">
                         <i class="bi bi-volume-up-fill"></i>
                     </button>
@@ -96,6 +102,24 @@
                         <i class="bi bi-arrow-clockwise me-1"></i>Kết nối lại
                     </button>
                 </div>
+            </div>
+
+            <!-- Live WebSocket / STOMP Protocol Inspector -->
+            <div id="wsInspectorPanel" class="ws-inspector-panel d-none">
+                <div class="ws-inspector-header">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <span class="fw-bold text-info"><i class="bi bi-broadcast-pin me-1"></i>STOMP / WebSocket Live Monitor</span>
+                        <span class="text-secondary">Endpoint: <code class="text-light">/ws</code></span>
+                        <span class="text-secondary">RTT Latency: <strong id="wsInspectorLatency" class="text-success">-- ms</strong></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="wsInspectorPingBtn" type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size: 0.72rem;">
+                            <i class="bi bi-activity me-1"></i>Ping WS
+                        </button>
+                        <button id="wsInspectorClearBtn" type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;">Xóa log</button>
+                    </div>
+                </div>
+                <div id="wsInspectorLog" class="ws-inspector-log"></div>
             </div>
 
             <div id="chatMessages" class="chat-messages">

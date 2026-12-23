@@ -169,7 +169,9 @@ Dự án được tổ chức theo mô hình phân lớp chuẩn của Spring Bo
 
 ### 4.3. Xây dựng giao diện và phía Client
 - Giao diện sử dụng tông màu chủ đạo xanh dương (`#2563EB`) kết hợp trắng (`#FFFFFF`) và thanh sidebar tối màu (`#1E293B`).
-- Tập tin `chat-client.js` sử dụng thư viện `SockJS` và `STOMP` (tích hợp sẵn qua WebJars) để kết nối `/ws`, hiển thị trạng thái kết nối trực quan, tự động kết nối lại sau 4 giây nếu mất mạng kèm nút **Kết nối lại**, hiển thị thông báo toast khi có tin nhắn mới và tự động cuộn xuống tin nhắn mới nhất.
+- Tập tin `chat-client.js` sử dụng thư viện `SockJS` và `STOMP` (tích hợp sẵn qua WebJars) để kết nối `/ws`, hiển thị trạng thái kết nối trực quan kèm độ trễ thời gian thực (`RTT ms` đo bằng `/app/chat.ping` ↔ `/user/queue/pong`), tự động kết nối lại sau 4 giây nếu mất mạng kèm nút **Kết nối lại**, hiển thị thông báo toast + âm thanh khi có tin nhắn mới, hiệu ứng `đang nhập...` (`Typing Indicator`), bảng chọn Emoji và chế độ Sáng/Tối.
+- Tích hợp **Live STOMP / WebSocket Protocol Inspector** ngay trong giao diện chat cho phép quan sát trực tiếp từng STOMP frame (`SEND`, `MESSAGE`, `SUBSCRIBE`, `PONG`) theo thời gian thực phục vụ trình diễn và kiểm chứng cơ chế WebSocket.
+- Bổ sung trang cửa hàng mô phỏng **TechGear Store** (`/shop`) kèm **Floating Live WebSocket Chat Widget** ở góc dưới phải, luồng tiếp nhận hội thoại (thông báo hệ thống realtime), đánh giá hài lòng **CSAT 1–5 sao** và luồng giám sát **Admin Live Telemetry** (`/topic/admin.events`) trên Dashboard.
 
 ---
 

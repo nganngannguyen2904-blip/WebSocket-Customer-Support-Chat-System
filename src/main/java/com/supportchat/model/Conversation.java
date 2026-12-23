@@ -26,6 +26,12 @@ public class Conversation {
     @Column(nullable = false, length = 20)
     private ConversationStatus status = ConversationStatus.OPEN;
 
+    @Column
+    private Integer rating;
+
+    @Column(name = "rating_comment", length = 300)
+    private String ratingComment;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -62,6 +68,12 @@ public class Conversation {
 
     public ConversationStatus getStatus() { return status; }
     public void setStatus(ConversationStatus status) { this.status = status; }
+
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+
+    public String getRatingComment() { return ratingComment; }
+    public void setRatingComment(String ratingComment) { this.ratingComment = ratingComment; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

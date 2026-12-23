@@ -22,10 +22,14 @@
             activeConvSub: null,
             activeReadSub: null,
             activeTypingSub: null,
+            activeStatusSub: null,
             reconnectTimer: null,
+            pingInterval: null,
             typingTimer: null,
             hideTypingTimer: null,
-            soundEnabled: true
+            soundEnabled: true,
+            latencyMs: null,
+            selectedRating: 5
         };
 
         // DOM Elements
@@ -61,8 +65,53 @@
             typingText: document.getElementById('typingIndicatorText'),
             emojiToggleBtn: document.getElementById('emojiToggleBtn'),
             emojiPopover: document.getElementById('emojiPopover'),
-            soundToggleBtn: document.getElementById('soundToggleBtn')
+            soundToggleBtn: document.getElementById('soundToggleBtn'),
+            // Live STOMP Inspector & Ping/Pong
+            inspectorToggleBtn: document.getElementById('wsInspectorToggleBtn'),
+            inspectorPanel: document.getElementById('wsInspectorPanel'),
+            inspectorLog: document.getElementById('wsInspectorLog'),
+            inspectorClearBtn: document.getElementById('wsInspectorClearBtn'),
+            inspectorPingBtn: document.getElementById('wsInspectorPingBtn'),
+            inspectorLatency: document.getElementById('wsInspectorLatency'),
+            // Staff Claim & Customer CSAT
+            claimBtn: document.getElementById('claimConvBtn'),
+            csatBanner: document.getElementById('csatBanner'),
+            csatComment: document.getElementById('csatComment'),
+            csatSubmitBtn: document.getElementById('csatSubmitBtn')
         };
+
+        function nowMs() {
+            const d = new Date();
+            return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+        }
+
+        function logWsFrame(dir, command, destination, payloadObj) {
+            if (!el.inspectorLog) return;
+            const payloadStr = payloadObj ? JSON.stringify(payloadObj) : '';
+            const bytes = new Blob([payloadStr]).size;
+            const cls = dir === 'OUT' ? 'ws-badge-out' : (dir === 'IN' ? 'ws-badge-in' : 'ws-badge-sys');
+            const arrow = dir === 'OUT' ? 'OUT ↑' : (dir === 'IN' ? 'IN ↓' : 'SYS •');
+            const row = document.createElement('div');
+            row.className = 'ws-frame-row';
+            row.innerHTML = `
+                <span class="text-secondary">${nowMs()}</span>
+                <span class="ws-badge-dir ${cls}">${arrow} ${escapeHtml(command)}</span>
+                <span class="text-info">${escapeHtml(destination)}</span>
+                <span class="text-light text-truncate flex-grow-1">${escapeHtml(payloadStr.slice(0, 140))}</span>
+                ${bytes > 0 ? `<span class="text-secondary">${bytes}B</span>` : ''}
+            `;
+            el.inspectorLog.prepend(row);
+            while (el.inspectorLog.children.length > 60) {
+                el.inspectorLog.removeChild(el.inspectorLog.lastChild);
+            }
+        }
+
+        function sendPing() {
+            if (!state.connected || !state.stompClient) return;
+            const payload = { sentAt: Date.now() };
+            state.stompClient.send('/app/chat.ping', {}, JSON.stringify(payload));
+            logWsFrame('OUT', 'SEND', '/app/chat.ping', payload);
+        }
 
         function playNotificationChime() {
             if (!state.soundEnabled) return;
@@ -96,7 +145,9 @@
             el.wsStatusPill.classList.remove('connected', 'disconnected');
             if (status === 'connected') {
                 el.wsStatusPill.classList.add('connected');
-                el.wsStatusText.textContent = 'Đã kết nối WebSocket';
+                el.wsStatusText.textContent = state.latencyMs != null
+                    ? `Đã kết nối WS • ${state.latencyMs} ms`
+                    : 'Đã kết nối WebSocket';
                 if (el.reconnectBtn) el.reconnectBtn.classList.add('d-none');
             } else if (status === 'disconnected') {
                 el.wsStatusPill.classList.add('disconnected');
@@ -291,6 +342,16 @@
             if (el.infoSubject) el.infoSubject.textContent = conv.subject || '---';
             if (el.infoStaff) el.infoStaff.textContent = conv.staffFullName || 'Chưa phân công';
             if (el.infoTotalMsg) el.infoTotalMsg.textContent = `${conv.totalMessages || 0} tin nhắn`;
+
+            // Hiện nút "Tiếp nhận" cho nhân viên khi hội thoại chưa có người phụ trách
+            if (el.claimBtn) {
+                el.claimBtn.classList.toggle('d-none', Boolean(conv.staffId));
+            }
+            // Hiện khung đánh giá CSAT cho khách hàng khi hội thoại đã RESOLVED và chưa đánh giá
+            if (el.csatBanner && state.currentRole === 'CUSTOMER') {
+                const shouldShow = conv.status === 'RESOLVED' && !conv.rating;
+                el.csatBanner.classList.toggle('d-none', !shouldShow);
+            }
         }
 
         function appendMessageToDom(msg) {
@@ -376,10 +437,25 @@
             stompClient.connect({}, function () {
                 state.connected = true;
                 setWsStatus('connected');
+                logWsFrame('SYS', 'CONNECTED', '/ws (SockJS + STOMP)', { user: state.currentUsername, role: state.currentRole });
+
+                // 0. Đăng ký kênh PONG để đo độ trễ WebSocket (RTT latency ms)
+                stompClient.subscribe('/user/queue/pong', function (frame) {
+                    const p = JSON.parse(frame.body);
+                    const rtt = Math.max(1, Date.now() - Number(p.sentAt));
+                    state.latencyMs = rtt;
+                    setWsStatus('connected');
+                    if (el.inspectorLatency) el.inspectorLatency.textContent = `${rtt} ms`;
+                    logWsFrame('IN', 'PONG', '/user/queue/pong', { rttMs: rtt });
+                });
+                sendPing();
+                if (state.pingInterval) clearInterval(state.pingInterval);
+                state.pingInterval = setInterval(sendPing, 15000);
 
                 // 1. Đăng ký kênh trạng thái Online/Offline
                 stompClient.subscribe('/topic/presence', function (frame) {
                     const evt = JSON.parse(frame.body);
+                    logWsFrame('IN', 'MESSAGE', '/topic/presence', evt);
                     state.conversations.forEach(c => {
                         if (c.customerUsername === evt.username) c.customerOnline = evt.online;
                         if (c.staffUsername === evt.username) c.staffOnline = evt.online;
@@ -435,11 +511,18 @@
                 state.activeTypingSub.unsubscribe();
                 state.activeTypingSub = null;
             }
+            if (state.activeStatusSub) {
+                state.activeStatusSub.unsubscribe();
+                state.activeStatusSub = null;
+            }
             if (el.typingBar) el.typingBar.classList.add('d-none');
 
             const convId = state.activeConversationId;
+            logWsFrame('SYS', 'SUBSCRIBE', `/topic/conversation.${convId}`, { read: true, typing: true, status: true });
+
             state.activeConvSub = state.stompClient.subscribe(`/topic/conversation.${convId}`, function (frame) {
                 const msg = JSON.parse(frame.body);
+                logWsFrame('IN', 'MESSAGE', `/topic/conversation.${convId}`, { id: msg.id, from: msg.senderUsername, content: msg.content });
                 if (el.typingBar) el.typingBar.classList.add('d-none');
                 appendMessageToDom(msg);
                 scrollToBottom();
@@ -482,6 +565,12 @@
                     el.typingBar.classList.add('d-none');
                 }
             });
+
+            state.activeStatusSub = state.stompClient.subscribe(`/topic/conversation.${convId}.status`, function (frame) {
+                const payload = JSON.parse(frame.body);
+                logWsFrame('IN', 'STATUS', `/topic/conversation.${convId}.status`, payload);
+                loadConversations();
+            });
         }
 
         function handleIncomingNotification(msg) {
@@ -510,10 +599,12 @@
                 return;
             }
 
-            state.stompClient.send('/app/chat.send', {}, JSON.stringify({
+            const sendPayload = {
                 conversationId: state.activeConversationId,
                 content: content
-            }));
+            };
+            state.stompClient.send('/app/chat.send', {}, JSON.stringify(sendPayload));
+            logWsFrame('OUT', 'SEND', '/app/chat.send', sendPayload);
             el.messageInput.value = '';
             el.messageInput.focus();
         }
@@ -646,6 +737,65 @@
                     await loadConversations();
                     selectConversation(created.id);
                     showToast('Đã tạo hội thoại mới', created.subject);
+                }
+            });
+        }
+
+        // Toggle Live STOMP Protocol Inspector
+        if (el.inspectorToggleBtn && el.inspectorPanel) {
+            el.inspectorToggleBtn.addEventListener('click', function () {
+                el.inspectorPanel.classList.toggle('d-none');
+                this.classList.toggle('active');
+            });
+        }
+        if (el.inspectorClearBtn && el.inspectorLog) {
+            el.inspectorClearBtn.addEventListener('click', function () {
+                el.inspectorLog.innerHTML = '';
+            });
+        }
+        if (el.inspectorPingBtn) {
+            el.inspectorPingBtn.addEventListener('click', sendPing);
+        }
+
+        // Staff tiếp nhận hội thoại (gửi system join event qua WebSocket)
+        if (el.claimBtn) {
+            el.claimBtn.addEventListener('click', async function () {
+                if (!state.activeConversationId) return;
+                const res = await fetch(`/api/chat/conversations/${state.activeConversationId}/assign`, {
+                    method: 'POST',
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    showToast('Đã tiếp nhận hội thoại', 'Thông báo tham gia đã được gửi tới khách hàng qua WebSocket.');
+                    loadConversations();
+                }
+            });
+        }
+
+        // Customer CSAT 1-5 sao
+        document.querySelectorAll('.csat-star-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                state.selectedRating = Number(this.getAttribute('data-star'));
+                document.querySelectorAll('.csat-star-btn').forEach(b => {
+                    b.classList.toggle('active', Number(b.getAttribute('data-star')) <= state.selectedRating);
+                });
+            });
+        });
+
+        if (el.csatSubmitBtn) {
+            el.csatSubmitBtn.addEventListener('click', async function () {
+                if (!state.activeConversationId) return;
+                const comment = el.csatComment ? el.csatComment.value.trim() : '';
+                const res = await fetch(`/api/chat/conversations/${state.activeConversationId}/rate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ rating: state.selectedRating, comment: comment })
+                });
+                if (res.ok) {
+                    if (el.csatBanner) el.csatBanner.classList.add('d-none');
+                    showToast('Cảm ơn đánh giá của bạn!', `Bạn đã đánh giá ${state.selectedRating}/5 sao.`);
+                    loadConversations();
                 }
             });
         }

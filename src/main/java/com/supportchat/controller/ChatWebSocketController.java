@@ -74,6 +74,13 @@ public class ChatWebSocketController {
                 );
                 messagingTemplate.convertAndSend("/topic/staff.notifications", savedMessage);
             }
+
+            // 3. Phát sự kiện live telemetry lên Admin Dashboard
+            messagingTemplate.convertAndSend("/topic/admin.events", Map.of(
+                    "type", "CHAT_MESSAGE",
+                    "summary", sender.getFullName() + " (" + sender.getRole() + ") gửi tin nhắn trong hội thoại #" + savedMessage.getConversationId(),
+                    "time", savedMessage.getTimeFormatted() != null ? savedMessage.getTimeFormatted() : ""
+            ));
         } catch (Exception ex) {
             log.warn("Không thể gửi tin nhắn WebSocket cho user={}: {}", principal.getName(), ex.getMessage());
             messagingTemplate.convertAndSendToUser(
@@ -125,5 +132,25 @@ public class ChatWebSocketController {
         } catch (Exception ex) {
             log.debug("Bỏ qua typing event lỗi: {}", ex.getMessage());
         }
+    }
+
+    /**
+     * Đo độ trễ (RTT latency) trực tiếp trên kết nối WebSocket STOMP.
+     * Client gửi timestamp qua /app/chat.ping -> Server phản hồi ngay lập tức về /user/queue/pong.
+     */
+    @MessageMapping("/chat.ping")
+    public void handlePing(@Payload Map<String, Object> payload, Principal principal) {
+        if (principal == null) {
+            return;
+        }
+        Object clientSentAt = payload != null ? payload.get("sentAt") : System.currentTimeMillis();
+        messagingTemplate.convertAndSendToUser(
+                principal.getName(),
+                "/queue/pong",
+                Map.of(
+                        "sentAt", clientSentAt != null ? clientSentAt : System.currentTimeMillis(),
+                        "serverTime", System.currentTimeMillis()
+                )
+        );
     }
 }

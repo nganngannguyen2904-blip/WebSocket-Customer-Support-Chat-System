@@ -69,6 +69,16 @@ public class WebSocketEventListener {
                 "/topic/presence",
                 new PresenceEventDTO(saved.getId(), saved.getUsername(), saved.getRole().name(), online)
             );
+            messagingTemplate.convertAndSend(
+                "/topic/admin.events",
+                java.util.Map.of(
+                    "type", online ? "WS_CONNECT" : "WS_DISCONNECT",
+                    "summary", saved.getFullName() + " (" + saved.getRole() + ") " + (online ? "đã kết nối WebSocket" : "đã ngắt kết nối WebSocket"),
+                    "activeSessions", onlineUserTracker.getActiveSessionCount(),
+                    "onlineUsers", onlineUserTracker.getOnlineUserCount(),
+                    "time", java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+                )
+            );
         });
     }
 }

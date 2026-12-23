@@ -59,7 +59,15 @@ public class ChatRestController {
     public ResponseEntity<ConversationSummaryDTO> assignStaff(@PathVariable Long id, Principal principal) {
         User staff = userService.findByUsername(principal.getName());
         ConversationSummaryDTO updated = chatService.assignStaffToConversation(id, staff);
+        ChatMessageDTO joinMsg = chatService.createSystemMessage(
+                id, staff, "Nhân viên " + staff.getFullName() + " đã tham gia hỗ trợ cuộc hội thoại.");
+        messagingTemplate.convertAndSend("/topic/conversation." + id, joinMsg);
         messagingTemplate.convertAndSend("/topic/staff.conversations", updated);
+        messagingTemplate.convertAndSend("/topic/admin.events", Map.of(
+                "type", "STAFF_JOIN",
+                "summary", staff.getFullName() + " đã tiếp nhận hội thoại #" + id,
+                "time", joinMsg.getTimeFormatted() != null ? joinMsg.getTimeFormatted() : ""
+        ));
         return ResponseEntity.ok(updated);
     }
 
@@ -71,7 +79,42 @@ public class ChatRestController {
         User actor = userService.findByUsername(principal.getName());
         ConversationStatus newStatus = ConversationStatus.valueOf(payload.get("status").toUpperCase());
         ConversationSummaryDTO updated = chatService.updateConversationStatus(id, newStatus, actor);
+
+        String statusText = newStatus == ConversationStatus.RESOLVED
+                ? "Cuộc hội thoại đã được đánh dấu ĐÃ GIẢI QUYẾT bởi " + actor.getFullName() + "."
+                : "Cuộc hội thoại đã được MỞ LẠI bởi " + actor.getFullName() + ".";
+        ChatMessageDTO sysMsg = chatService.createSystemMessage(id, actor, statusText);
+        messagingTemplate.convertAndSend("/topic/conversation." + id, sysMsg);
+        messagingTemplate.convertAndSend("/topic/conversation." + id + ".status", Map.of(
+                "conversationId", id,
+                "status", newStatus.name(),
+                "actorName", actor.getFullName()
+        ));
         messagingTemplate.convertAndSend("/topic/staff.conversations", updated);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/conversations/{id}/rate")
+    public ResponseEntity<ConversationSummaryDTO> rateConversation(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> payload,
+            Principal principal) {
+        User customer = userService.findByUsername(principal.getName());
+        int rating = Integer.parseInt(payload.get("rating").toString());
+        String comment = payload.get("comment") != null ? payload.get("comment").toString() : null;
+        ConversationSummaryDTO updated = chatService.rateConversation(id, customer, rating, comment);
+
+        String stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+        String msgText = "Khách hàng " + customer.getFullName() + " đã đánh giá " + rating + "/5 sao (" + stars + ")"
+                + (comment != null && !comment.isBlank() ? ": \"" + comment.trim() + "\"" : "");
+        ChatMessageDTO sysMsg = chatService.createSystemMessage(id, customer, msgText);
+        messagingTemplate.convertAndSend("/topic/conversation." + id, sysMsg);
+        messagingTemplate.convertAndSend("/topic/staff.conversations", updated);
+        messagingTemplate.convertAndSend("/topic/admin.events", Map.of(
+                "type", "CSAT_RATING",
+                "summary", msgText,
+                "time", sysMsg.getTimeFormatted() != null ? sysMsg.getTimeFormatted() : ""
+        ));
         return ResponseEntity.ok(updated);
     }
 

@@ -45,4 +45,12 @@ public class OnlineUserTracker {
         Set<String> sessions = userSessions.get(username);
         return sessions != null && !sessions.isEmpty();
     }
+
+    public int getActiveSessionCount() {
+        return sessionToUser.size();
+    }
+
+    public int getOnlineUserCount() {
+        return userSessions.size();
+    }
 }

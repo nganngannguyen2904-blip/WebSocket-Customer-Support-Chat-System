@@ -27,6 +27,8 @@ public class ConversationSummaryDTO {
     private String lastMessageTime;
     private long unreadCount;
     private long totalMessages;
+    private Integer rating;
+    private String ratingComment;
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -88,4 +90,10 @@ public class ConversationSummaryDTO {
 
     public long getTotalMessages() { return totalMessages; }
     public void setTotalMessages(long totalMessages) { this.totalMessages = totalMessages; }
+
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+
+    public String getRatingComment() { return ratingComment; }
+    public void setRatingComment(String ratingComment) { this.ratingComment = ratingComment; }
 }

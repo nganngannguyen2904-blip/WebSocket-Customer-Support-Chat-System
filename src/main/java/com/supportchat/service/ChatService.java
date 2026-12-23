@@ -115,6 +115,43 @@ public class ChatService {
     }
 
     @Transactional
+    public ChatMessageDTO createSystemMessage(Long conversationId, User actor, String content) {
+        Conversation conv = findConversationById(conversationId);
+        Message sys = new Message();
+        sys.setConversation(conv);
+        sys.setSender(actor);
+        sys.setContent(content);
+        sys.setMessageType(MessageType.SYSTEM);
+        sys.setStatus(MessageStatus.READ);
+        Message saved = messageRepository.save(sys);
+        conv.setUpdatedAt(LocalDateTime.now());
+        conversationRepository.save(conv);
+        return ChatMessageDTO.fromEntity(saved);
+    }
+
+    @Transactional
+    public ConversationSummaryDTO rateConversation(Long conversationId, User customer, int rating, String comment) {
+        if (rating < 1 || rating > 5) {
+            throw new IllegalArgumentException("Điểm đánh giá phải từ 1 đến 5 sao.");
+        }
+        Conversation conv = findConversationById(conversationId);
+        verifyAccess(conv, customer, false);
+        conv.setRating(rating);
+        conv.setRatingComment(comment != null && !comment.isBlank() ? comment.trim() : null);
+        conv.setUpdatedAt(LocalDateTime.now());
+        conversationRepository.save(conv);
+        return toSummaryDTO(conv, customer.getId());
+    }
+
+    public Double getAverageRating() {
+        return conversationRepository.findAverageRating();
+    }
+
+    public long countRatedConversations() {
+        return conversationRepository.countByRatingIsNotNull();
+    }
+
+    @Transactional
     public ConversationSummaryDTO updateConversationStatus(Long conversationId, ConversationStatus newStatus, User actor) {
         if (actor.getRole() != Role.STAFF && actor.getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Chỉ nhân viên hỗ trợ hoặc quản trị viên mới có thể cập nhật trạng thái.");
@@ -281,6 +318,8 @@ public class ChatService {
         }
 
         dto.setTotalMessages(messageRepository.countByConversationId(conv.getId()));
+        dto.setRating(conv.getRating());
+        dto.setRatingComment(conv.getRatingComment());
         if (viewerUserId != null) {
             dto.setUnreadCount(messageRepository.countByConversationIdAndSenderIdNotAndStatusNot(
                     conv.getId(), viewerUserId, MessageStatus.READ));

@@ -1,5 +1,6 @@
 package com.supportchat.controller;
 
+import com.supportchat.config.OnlineUserTracker;
 import com.supportchat.dto.ChatMessageDTO;
 import com.supportchat.dto.ConversationSummaryDTO;
 import com.supportchat.dto.CreateUserRequest;
@@ -24,22 +25,31 @@ public class AdminController {
 
     private final UserService userService;
     private final ChatService chatService;
+    private final OnlineUserTracker onlineUserTracker;
 
-    public AdminController(UserService userService, ChatService chatService) {
+    public AdminController(UserService userService,
+                           ChatService chatService,
+                           OnlineUserTracker onlineUserTracker) {
         this.userService = userService;
         this.chatService = chatService;
+        this.onlineUserTracker = onlineUserTracker;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(Principal principal, Model model) {
         User currentUser = userService.findByUsername(principal.getName());
         List<ConversationSummaryDTO> conversations = chatService.getAllConversationsForAdmin();
+        Double avgRating = chatService.getAverageRating();
 
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("totalCustomers", userService.countByRole(Role.CUSTOMER));
         model.addAttribute("totalStaff", userService.countByRole(Role.STAFF));
         model.addAttribute("totalAdmins", userService.countByRole(Role.ADMIN));
         model.addAttribute("onlineCustomers", userService.countOnlineByRole(Role.CUSTOMER));
+        model.addAttribute("activeWsSessions", onlineUserTracker.getActiveSessionCount());
+        model.addAttribute("onlineTotalUsers", onlineUserTracker.getOnlineUserCount());
+        model.addAttribute("averageRating", avgRating != null ? String.format("%.1f", avgRating) : "5.0");
+        model.addAttribute("ratedCount", chatService.countRatedConversations());
         model.addAttribute("totalConversations", chatService.countAllConversations());
         model.addAttribute("openConversations",
                 chatService.countConversationsByStatus(ConversationStatus.OPEN)

@@ -135,6 +135,51 @@
                 </div>
             </div>
 
+            <!-- Live WebSocket Telemetry & CSAT Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-5">
+                    <div class="modern-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="fw-bold mb-0"><i class="bi bi-broadcast text-primary me-2"></i>Giám sát WebSocket Trực tiếp</h6>
+                                <small class="text-muted">Phiên STOMP đang hoạt động &amp; chỉ số hài lòng CSAT</small>
+                            </div>
+                            <span id="adminWsBadge" class="ws-status-pill"><span class="ws-status-dot"></span><span>Đang kết nối</span></span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="info-card-box text-center">
+                                    <div class="text-muted small">Phiên WebSocket</div>
+                                    <div id="adminActiveSessions" class="fs-2 fw-bold text-primary" th:text="${activeWsSessions}">0</div>
+                                    <div class="small text-muted">kết nối đang mở</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-card-box text-center">
+                                    <div class="text-muted small">Điểm CSAT trung bình</div>
+                                    <div class="fs-2 fw-bold text-warning"><span th:text="${averageRating}">5.0</span> <i class="bi bi-star-fill fs-5"></i></div>
+                                    <div class="small text-muted"><span th:text="${ratedCount}">0</span> lượt đánh giá</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="modern-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-terminal text-info me-2"></i>Luồng sự kiện WebSocket thời gian thực</h6>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill">Topic: /topic/admin.events</span>
+                        </div>
+                        <div id="adminLiveFeed" class="admin-live-feed mt-2">
+                            <div class="admin-feed-item text-muted">
+                                <span><i class="bi bi-radioactive text-primary me-2"></i>Đang lắng nghe sự kiện kết nối, tin nhắn và đánh giá CSAT...</span>
+                                <span class="badge bg-light text-dark">LIVE</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Charts Row (Chart.js) -->
             <div class="row g-3 mb-4">
                 <div class="col-lg-6">
@@ -208,9 +253,50 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:src="@{/webjars/sockjs-client/sockjs.min.js}"></script>
+<script th:src="@{/webjars/stomp-websocket/stomp.min.js}"></script>
 <script th:src="@{/js/theme.js}"></script>
 <script th:inline="javascript">
     document.addEventListener('DOMContentLoaded', function () {
+        // Kết nối WebSocket lắng nghe /topic/admin.events trực tiếp trên Dashboard
+        if (typeof SockJS !== 'undefined' && typeof Stomp !== 'undefined') {
+            const socket = new SockJS('/ws');
+            const stomp = Stomp.over(socket);
+            stomp.debug = null;
+            const badge = document.getElementById('adminWsBadge');
+            const feed = document.getElementById('adminLiveFeed');
+            const sessEl = document.getElementById('adminActiveSessions');
+
+            stomp.connect({}, function () {
+                if (badge) {
+                    badge.classList.add('connected');
+                    badge.querySelector('span:last-child').textContent = 'WS Live';
+                }
+                stomp.subscribe('/topic/admin.events', function (frame) {
+                    const evt = JSON.parse(frame.body);
+                    if (evt.activeSessions !== undefined && sessEl) {
+                        sessEl.textContent = evt.activeSessions;
+                    }
+                    if (feed) {
+                        const row = document.createElement('div');
+                        row.className = 'admin-feed-item';
+                        const color = evt.type === 'CHAT_MESSAGE' ? 'bg-primary'
+                            : (evt.type === 'WS_CONNECT' ? 'bg-success'
+                            : (evt.type === 'CSAT_RATING' ? 'bg-warning text-dark' : 'bg-secondary'));
+                        row.innerHTML = `
+                            <div class="d-flex align-items-center gap-2 text-truncate">
+                                <span class="badge ${color}" style="font-size:0.68rem;">${evt.type || 'EVENT'}</span>
+                                <span class="text-truncate">${evt.summary || ''}</span>
+                            </div>
+                            <small class="text-muted flex-shrink-0">${evt.time || ''}</small>
+                        `;
+                        feed.prepend(row);
+                        while (feed.children.length > 20) feed.removeChild(feed.lastChild);
+                    }
+                });
+            });
+        }
+
         if (typeof Chart === 'undefined') return;
         const openConv = /*[[${openConversations}]]*/ 0;
         const resolvedConv = /*[[${resolvedConversations}]]*/ 0;

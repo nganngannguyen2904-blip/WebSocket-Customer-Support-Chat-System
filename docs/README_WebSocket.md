@@ -44,12 +44,18 @@ WebSocket thuần chỉ định nghĩa việc truyền chuỗi văn bản hoặc
 | :--- | :--- | :--- |
 | Client → Server | `/app/chat.send` | Gửi tin nhắn mới (`conversationId`, `content`) |
 | Client → Server | `/app/chat.read` | Đánh dấu đã đọc tin nhắn trong cuộc hội thoại |
-| Server → Client | `/topic/conversation.{id}` | Phát tin nhắn mới ngay lập tức đến Khách hàng & Nhân viên đang mở hội thoại `{id}` |
+| Client → Server | `/app/chat.typing` | Phát trạng thái đang nhập (`typing: true/false`) |
+| Client → Server | `/app/chat.ping` | Gửi gói Ping kèm timestamp để đo độ trễ RTT (`ms`) trên WebSocket |
+| Server → Client | `/topic/conversation.{id}` | Phát tin nhắn mới & thông báo hệ thống (nhân viên tham gia, đánh giá CSAT) |
 | Server → Client | `/topic/conversation.{id}.read` | Cập nhật trạng thái tin nhắn từ `Đã gửi` sang `Đã đọc` |
+| Server → Client | `/topic/conversation.{id}.typing` | Hiển thị hiệu ứng 3 chấm `"đang nhập..."` theo thời gian thực |
+| Server → Client | `/topic/conversation.{id}.status` | Đồng bộ tức thì khi hội thoại chuyển sang `RESOLVED` (hiển thị bảng đánh giá 1–5 sao) |
 | Server → Client | `/topic/staff.notifications` | Thông báo tin nhắn mới cho toàn bộ nhân viên hỗ trợ |
 | Server → Client | `/topic/staff.conversations` | Cập nhật danh sách hội thoại của nhân viên khi có hội thoại mới hoặc đổi trạng thái |
 | Server → Client | `/user/queue/notifications` | Thông báo riêng cho khách hàng khi nhân viên phản hồi |
+| Server → Client | `/user/queue/pong` | Trả về gói Pong tính độ trễ thời gian thực (`ms`) |
 | Server → Client | `/topic/presence` | Phát sự kiện Online/Offline thời gian thực khi kết nối/ngắt kết nối WebSocket |
+| Server → Client | `/topic/admin.events` | Luồng telemetry trực tiếp lên Dashboard Quản trị viên (kết nối, tin nhắn, tiếp nhận, CSAT) |
 
 ---
 
