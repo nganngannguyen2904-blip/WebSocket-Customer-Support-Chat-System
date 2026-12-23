@@ -3,24 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TechGear Store - Cửa hàng Công nghệ &amp; Hỗ trợ Trực tuyến WebSocket</title>
+    <title>TechGear Store - Hỗ trợ Khách hàng Trực tuyến</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
 
-<!-- Top Navigation Bar -->
+<!-- Clean Top Navigation -->
 <nav class="shop-navbar py-3">
     <div class="container d-flex align-items-center justify-content-between gap-3 flex-wrap">
         <a th:href="@{/shop}" class="d-flex align-items-center gap-2 text-decoration-none">
-            <span class="bg-primary text-white rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm" style="width: 40px; height: 40px;">
-                <i class="bi bi-bag-heart-fill fs-5"></i>
+            <span class="bg-primary text-white rounded-2 d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+                <i class="bi bi-bag-fill"></i>
             </span>
-            <div>
-                <div class="fw-bold fs-5 text-dark lh-1">TechGear Store</div>
-                <small class="text-muted" style="font-size: 0.72rem;">Hỗ trợ khách hàng trực tuyến 24/7</small>
-            </div>
+            <span class="fw-bold fs-5 text-dark">TechGear</span>
         </a>
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -28,35 +25,29 @@
                 <i class="bi bi-moon-stars-fill"></i>
             </button>
 
-            <!-- Khi chưa đăng nhập -->
             <th:block th:if="${currentUser == null}">
-                <a th:href="@{/login}" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold">
-                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
-                </a>
-                <a th:href="@{/register}" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold shadow-sm">
-                    <i class="bi bi-person-plus-fill me-1"></i>Đăng ký
-                </a>
+                <a th:href="@{/login}" class="btn btn-outline-secondary btn-sm px-3 fw-medium">Đăng nhập</a>
+                <a th:href="@{/register}" class="btn btn-primary btn-sm px-3 fw-medium">Đăng ký</a>
             </th:block>
 
-            <!-- Khi đã đăng nhập -->
             <th:block th:if="${currentUser != null}">
-                <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/customer/chat}" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold shadow-sm">
-                    <i class="bi bi-chat-dots-fill me-1"></i>Khung Chat Đầy Đủ
+                <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/customer/chat}" class="btn btn-primary btn-sm px-3 fw-medium">
+                    <i class="bi bi-chat-left-text me-1"></i>Mở khung chat
                 </a>
-                <a th:if="${currentUser.role.name() == 'STAFF'}" th:href="@{/staff/chat}" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold shadow-sm">
-                    <i class="bi bi-headset me-1"></i>Trang Nhân viên CSKH
+                <a th:if="${currentUser.role.name() == 'STAFF'}" th:href="@{/staff/chat}" class="btn btn-primary btn-sm px-3 fw-medium">
+                    <i class="bi bi-headset me-1"></i>Trang CSKH
                 </a>
-                <a th:if="${currentUser.role.name() == 'ADMIN'}" th:href="@{/admin/dashboard}" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold shadow-sm">
-                    <i class="bi bi-speedometer2 me-1"></i>Admin Dashboard
+                <a th:if="${currentUser.role.name() == 'ADMIN'}" th:href="@{/admin/dashboard}" class="btn btn-primary btn-sm px-3 fw-medium">
+                    <i class="bi bi-speedometer2 me-1"></i>Quản trị
                 </a>
 
                 <div class="d-flex align-items-center gap-2 ps-2 border-start">
                     <div class="avatar-circle avatar-sm" th:style="'background-color:' + ${currentUser.avatarColor}" th:text="${currentUser.initials}">U</div>
-                    <span class="small fw-semibold d-none d-md-inline" th:text="${currentUser.fullName}">User</span>
+                    <span class="small fw-medium d-none d-md-inline" th:text="${currentUser.fullName}">User</span>
                 </div>
 
                 <form th:action="@{/logout}" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-3" title="Đăng xuất">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Đăng xuất">
                         <i class="bi bi-box-arrow-right"></i>
                     </button>
                 </form>
@@ -66,87 +57,61 @@
 </nav>
 
 <main class="container py-4">
-    <!-- Hero Banner -->
-    <section class="shop-hero mb-5">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-                <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-3 fw-semibold">
-                    <i class="bi bi-lightning-charge-fill me-1"></i>Tích hợp Live Chat WebSocket STOMP thời gian thực
-                </span>
-                <h1 class="fw-bold mb-3" style="letter-spacing: -0.02em;">Phụ kiện Công nghệ Chính hãng — Tư vấn Trực tuyến Tức thì</h1>
-                <p class="opacity-75 mb-4">
-                    Khám phá các sản phẩm nổi bật tại TechGear Store. Cần tư vấn thông số, khuyến mãi hoặc bảo hành? Nhấn <strong>"Hỏi tư vấn ngay"</strong> trên bất kỳ sản phẩm nào để chat trực tiếp với nhân viên CSKH qua WebSocket!
+    <!-- Clean Editorial Banner -->
+    <section class="shop-banner mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-primary-subtle text-primary fw-semibold mb-2">Cửa hàng thiết bị công nghệ</span>
+                <h2 class="fw-bold mb-2">Phụ kiện chính hãng — Tư vấn trực tiếp với nhân viên</h2>
+                <p class="text-muted mb-0">
+                    Cần hỏi thông số, tồn kho hoặc bảo hành? Nhấn <strong>Hỏi tư vấn</strong> trên sản phẩm hoặc mở hộp chat góc dưới bên phải để trò chuyện trực tiếp theo thời gian thực qua WebSocket.
                 </p>
-                <div class="d-flex gap-2 flex-wrap">
-                    <a href="#productGrid" class="btn btn-light text-primary fw-bold px-4 py-2 rounded-3 shadow-sm">
-                        <i class="bi bi-grid-fill me-1"></i>Xem sản phẩm
-                    </a>
-                    <button type="button" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-3" onclick="document.getElementById('floatingChatLauncher').click()">
-                        <i class="bi bi-chat-dots-fill me-1"></i>Mở hộp chat CSKH
-                    </button>
-                </div>
             </div>
-            <div class="col-lg-5 d-none d-lg-block">
-                <div class="login-chat-preview">
-                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-white border-opacity-25">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle bg-success d-inline-block" style="width:8px;height:8px;"></span>
-                            <span class="fw-semibold small">Hỗ trợ Khách hàng Live</span>
-                        </div>
-                        <span class="badge bg-white bg-opacity-25 text-white" style="font-size:0.65rem;">WEBSOCKET</span>
-                    </div>
-                    <div class="d-flex flex-column gap-2">
-                        <div><span class="preview-bubble-in">Chào bạn! Bạn cần tư vấn tai nghe hay bàn phím cơ ạ? 🎧⌨️</span></div>
-                        <div class="text-end"><span class="preview-bubble-out">Tai nghe Pro XM5 còn hàng và bảo hành bao lâu shop?</span></div>
-                        <div><span class="preview-bubble-in">Dạ còn sẵn 18 chiếc, bảo hành chính hãng 12 tháng ạ! ✨</span></div>
-                    </div>
-                </div>
+            <div class="col-lg-4 text-lg-end">
+                <button type="button" class="btn btn-primary px-4 py-2 fw-medium" onclick="document.getElementById('floatingChatLauncher').click()">
+                    <i class="bi bi-chat-dots me-2"></i>Chat với nhân viên CSKH
+                </button>
             </div>
         </div>
     </section>
 
     <!-- Product Grid -->
     <section id="productGrid" class="mb-5">
-        <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
-            <div>
-                <h4 class="fw-bold mb-1">Sản phẩm nổi bật</h4>
-                <p class="text-muted small mb-0">Chọn sản phẩm bất kỳ để đặt thử hoặc nhấn tư vấn trực tiếp qua WebSocket</p>
-            </div>
-            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-semibold">
-                <i class="bi bi-box-seam me-1"></i><span th:text="${#lists.size(products)}">6</span> sản phẩm sẵn kho
-            </span>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Sản phẩm hiện có</h5>
+            <span class="text-muted small"><span th:text="${#lists.size(products)}">6</span> sản phẩm</span>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-3">
             <div class="col-md-6 col-lg-4" th:each="p : ${products}">
                 <div class="product-card">
-                    <div class="product-visual" th:style="'background: linear-gradient(135deg, ' + ${p.accentColor} + ', #0F172A);'">
-                        <span th:if="${p.badgeText != null}" class="badge bg-white text-dark position-absolute top-0 start-0 m-3 rounded-pill px-3 py-1 fw-semibold shadow-sm" style="font-size: 0.72rem;" th:text="${p.badgeText}">Hot</span>
-                        <span class="badge bg-dark bg-opacity-50 text-white position-absolute top-0 end-0 m-3 rounded-pill px-2 py-1" style="font-size: 0.7rem;" th:text="${p.category}">Danh mục</span>
+                    <div class="product-visual">
+                        <span th:if="${p.badgeText != null}" class="badge bg-white text-dark border position-absolute top-0 start-0 m-2 fw-medium" style="font-size: 0.72rem;" th:text="${p.badgeText}">Mới</span>
+                        <span class="text-muted position-absolute top-0 end-0 m-2 small" style="font-size: 0.72rem;" th:text="${p.category}">Danh mục</span>
                         <i class="bi" th:classappend="${p.iconClass}"></i>
                     </div>
-                    <div class="p-4 d-flex flex-column flex-grow-1">
-                        <h6 class="fw-bold mb-1" th:text="${p.name}">Tên sản phẩm</h6>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <h6 class="fw-semibold mb-1" th:text="${p.name}">Tên sản phẩm</h6>
                         <p class="text-muted small mb-3 flex-grow-1" th:text="${p.description}">Mô tả sản phẩm</p>
 
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <span class="product-price" th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'POINT')} + ' ₫'">0 ₫</span>
-                            <span class="small text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Còn <span th:text="${p.stock}">10</span> sp</span>
+                            <span class="small text-muted">Còn <span th:text="${p.stock}">10</span> sản phẩm</span>
                         </div>
 
                         <div class="d-flex gap-2">
                             <button type="button"
-                                    class="btn btn-primary btn-sm flex-grow-1 rounded-3 fw-semibold py-2"
+                                    class="btn btn-primary btn-sm flex-grow-1 fw-medium py-2"
                                     th:attr="data-pname=${p.name},data-pprice=${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'POINT') + ' ₫'}"
                                     onclick="askAboutProduct(this.getAttribute('data-pname'), this.getAttribute('data-pprice'))">
-                                <i class="bi bi-chat-dots-fill me-1"></i>Hỏi tư vấn ngay
+                                <i class="bi bi-chat-left-text me-1"></i>Hỏi tư vấn
                             </button>
                             <button type="button"
-                                    class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2"
+                                    class="btn btn-outline-secondary btn-sm px-3 py-2"
                                     th:attr="data-pname=${p.name},data-pprice=${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'POINT') + ' ₫'}"
                                     onclick="openOrderModal(this.getAttribute('data-pname'), this.getAttribute('data-pprice'))"
                                     title="Đặt mua nhanh">
-                                <i class="bi bi-cart-plus-fill"></i>
+                                <i class="bi bi-cart-plus"></i>
                             </button>
                         </div>
                     </div>
@@ -156,37 +121,37 @@
     </section>
 </main>
 
-<!-- Quick Order Simulation Modal -->
+<!-- Quick Order Modal -->
 <div class="modal fade" id="quickOrderModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold"><i class="bi bi-bag-check-fill text-primary me-2"></i>Đặt hàng nhanh (Mô phỏng)</h5>
+        <div class="modal-content border">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Đặt hàng nhanh</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="p-3 rounded-3 bg-light border mb-3">
+                <div class="p-3 rounded bg-light border mb-3">
                     <div class="small text-muted">Sản phẩm đã chọn</div>
-                    <div id="orderProductName" class="fw-bold text-dark">---</div>
+                    <div id="orderProductName" class="fw-semibold text-dark">---</div>
                     <div id="orderProductPrice" class="text-primary fw-bold">---</div>
                 </div>
                 <p class="small text-muted mb-0">
-                    Đơn hàng mô phỏng đã sẵn sàng! Bạn có thể nhấn nút bên dưới để mở ngay **Chat WebSocket** xác nhận giao hàng với nhân viên CSKH.
+                    Nhấn nút bên dưới để mở hộp chat WebSocket và xác nhận đơn hàng trực tiếp với nhân viên hỗ trợ.
                 </p>
             </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Đóng</button>
-                <button type="button" class="btn btn-primary rounded-3 px-4" data-bs-dismiss="modal" onclick="confirmOrderViaChat()">
-                    <i class="bi bi-chat-dots-fill me-1"></i>Xác nhận đơn qua Live Chat
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary btn-sm px-3" data-bs-dismiss="modal" onclick="confirmOrderViaChat()">
+                    Xác nhận qua Live Chat
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ==================== FLOATING WEBSOCKET CHAT WIDGET ==================== -->
+<!-- Floating WebSocket Chat Widget -->
 <button id="floatingChatLauncher" type="button" class="floating-chat-launcher">
-    <i class="bi bi-chat-dots-fill fs-5"></i>
+    <i class="bi bi-chat-dots-fill"></i>
     <span>Hỗ trợ trực tuyến</span>
     <span id="floatingUnreadBadge" class="floating-unread-badge d-none">0</span>
 </button>
@@ -196,10 +161,10 @@
         <div class="d-flex align-items-center gap-2">
             <div class="avatar-circle avatar-sm" style="background: rgba(255,255,255,0.2);">CS</div>
             <div>
-                <div class="fw-bold small lh-1">CSKH TechGear Live</div>
+                <div class="fw-semibold small lh-1">Hỗ trợ khách hàng</div>
                 <div id="widgetWsStatus" style="font-size: 0.7rem; opacity: 0.9;">
                     <span th:if="${currentUser != null}">Đang kết nối WebSocket...</span>
-                    <span th:if="${currentUser == null}">Đăng nhập để chat trực tiếp</span>
+                    <span th:if="${currentUser == null}">Đăng nhập để bắt đầu trò chuyện</span>
                 </div>
             </div>
         </div>
@@ -207,43 +172,34 @@
             <a th:if="${currentUser != null}" th:href="@{/customer/chat}" class="btn btn-sm text-white p-1" title="Mở toàn màn hình">
                 <i class="bi bi-arrows-fullscreen"></i>
             </a>
-            <button id="floatingChatClose" type="button" class="btn btn-sm text-white p-1" title="Thu gọn">
+            <button id="floatingChatClose" type="button" class="btn btn-sm text-white p-1" title="Đóng">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
     </div>
 
-    <!-- Nếu chưa đăng nhập -->
     <div th:if="${currentUser == null}" class="p-4 text-center my-auto">
-        <div class="text-primary mb-3"><i class="bi bi-chat-square-heart-fill" style="font-size: 3rem;"></i></div>
-        <h6 class="fw-bold mb-2">Chat trực tiếp với nhân viên CSKH</h6>
+        <h6 class="fw-semibold mb-2">Trò chuyện với nhân viên hỗ trợ</h6>
         <p class="text-muted small mb-4">
-            Đăng nhập tài khoản Khách hàng để kết nối WebSocket thời gian thực và lưu lại lịch sử tư vấn sản phẩm của bạn.
+            Đăng nhập tài khoản để gửi tin nhắn thời gian thực và xem lại lịch sử tư vấn của bạn.
         </p>
         <div class="d-grid gap-2">
-            <a th:href="@{/login}" class="btn btn-primary rounded-3 fw-semibold">
-                <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập ngay
-            </a>
-            <a th:href="@{/register}" class="btn btn-outline-primary rounded-3 btn-sm fw-semibold">
-                Tạo tài khoản khách hàng mới
-            </a>
+            <a th:href="@{/login}" class="btn btn-primary btn-sm py-2 fw-medium">Đăng nhập</a>
+            <a th:href="@{/register}" class="btn btn-outline-secondary btn-sm py-2 fw-medium">Tạo tài khoản mới</a>
         </div>
     </div>
 
-    <!-- Nếu đã đăng nhập -->
     <th:block th:if="${currentUser != null}">
         <div id="widgetMessages" class="floating-chat-messages">
             <div class="floating-msg system">Đang tải lịch sử trò chuyện...</div>
         </div>
-        <div id="widgetTyping" class="px-3 py-1 small text-primary fw-medium d-none" style="font-size: 0.74rem; background: var(--bg-chat);">
+        <div id="widgetTyping" class="px-3 py-1 small text-muted d-none" style="font-size: 0.74rem; background: var(--bg-chat);">
             Nhân viên đang nhập...
         </div>
         <div class="floating-chat-footer">
             <form id="widgetChatForm" class="d-flex gap-2">
-                <input type="text" id="widgetMessageInput" class="form-control form-control-sm rounded-3" placeholder="Nhập câu hỏi gửi shop..." autocomplete="off" required>
-                <button type="submit" class="btn btn-primary btn-sm rounded-3 px-3">
-                    <i class="bi bi-send-fill"></i>
-                </button>
+                <input type="text" id="widgetMessageInput" class="form-control form-control-sm" placeholder="Nhập tin nhắn..." autocomplete="off" required>
+                <button type="submit" class="btn btn-primary btn-sm px-3">Gửi</button>
             </form>
         </div>
     </th:block>
